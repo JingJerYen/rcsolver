@@ -606,3 +606,14 @@ html.speed-open,html.speed-open body{overflow:hidden}
 }
 /* ---------- home: on a short screen the turning cube shrinks, so the card under it clears the buttons ---------- */
 .hero-cube{width:min(78vw,340px,max(150px,calc(100vh - 420px)))}
+
+/* ---------- study: the cube stays in sight ---------- */
+/* A study's keys run past the bottom of a phone, and the cube must not shrink (it is turned by hand):
+   the cube pins to the top of the screen and the keys scroll under it. Only where enough screen is
+   left below it, and not while typing (the keyboard takes that room) or during the tour (it centres its targets). */
+@media (min-height:720px),(min-height:540px) and (max-aspect-ratio:7/10){
+  #solveView.study .cube-wrap{position:sticky;top:0;z-index:4;background:#fff;box-shadow:8px 0 0 #fff,-8px 0 0 #fff}
+  #solveView.study .cube-wrap::after{content:"";position:absolute;left:-8px;right:-8px;top:100%;height:14px;background:linear-gradient(#fff 20%,rgba(255,255,255,0));pointer-events:none}
+  #solveView.study:has(#studyText:focus) .cube-wrap,body:has(#tourDialog[open]) #solveView.study .cube-wrap{position:relative}
+  main:has(#solveView.study:not(.hidden)){padding-bottom:12px}
+}
