@@ -1573,6 +1573,7 @@ function setTwistOn(on: boolean) {
 }
 $("twistBtn").onclick = () => {
   setTwistOn(!twistOn);
+  noteMove(twistOn ? tr("手轉", "By hand") : tr("鍵盤", "Keys"));
   try {
     localStorage.setItem(TWIST_KEY, twistOn ? "1" : "0");
   } catch {
@@ -1722,7 +1723,10 @@ $("toStudy").onclick = () => {
 };
 
 /** The eye: only the marked pieces keep their colours, so it is easy to follow where they go. */
-$("studyFocusBtn").onclick = () => setMarkedOnly(!markedOnly);
+$("studyFocusBtn").onclick = () => {
+  setMarkedOnly(!markedOnly);
+  noteMove(markedOnly ? tr("只看圓點", "Dots only") : tr("全部顯示", "All colours"));
+};
 // the eye needs something to show: no marks, no eye (and the view goes back to full colour)
 cubeView.onMarks = (count) => {
   $<HTMLButtonElement>("studyFocusBtn").disabled = count === 0;
@@ -1943,6 +1947,7 @@ function scrambleStudy() {
   // the Magic Wheel mixes layer and wheel turns
   const scramble = studyPyra ? pyraScrambleTokens().map((t) => studyMove(t, n)!) : studyWheel ? wheelScrambleTokens(Math.random, 25, studyWheel).map((t) => studyMove(t, n)!) : parseAlgorithm(scrambleTokens(n).join(" "), n);
   startStudy(n, applyAlgorithm(studySolved(n), scramble), studyArrows, studyWheel, studyPyra);
+  noteMove(tr("打亂", "Scrambled"));
   navigator.vibrate?.(30);
 }
 function endScrambleHold() {
@@ -1965,8 +1970,10 @@ $("viewHome").onclick = () => {
   // the click that ends a long press is not a tap
   if (scrambledByHold) scrambledByHold = false;
   else {
-    if (studying) smartHome();
-    else cubeView.resetView();
+    if (studying) {
+      smartHome();
+      noteMove(tr("回正", "Front view"));
+    } else cubeView.resetView();
     // the arrows say which way is up, front and right now, then fade (a cube's faces only)
     if (!studyPyra) cubeView.flashAxes(axisLabels(), 1800);
   }
@@ -2027,7 +2034,7 @@ try {
   /* storage unavailable: animated */
 }
 let noteTimer = 0;
-/** A word over the move for a second (the ⚡ switch saying what it now does). */
+/** A word over the move for a second: a study's icon buttons saying what they just did. */
 function noteMove(text: string) {
   $("moveNote").textContent = text;
   $("moveNote").parentElement!.classList.add("noting");

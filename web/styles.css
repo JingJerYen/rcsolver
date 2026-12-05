@@ -603,3 +603,8 @@ html.speed-open,html.speed-open body{overflow:hidden}
   #solveView.study:has(#studyText:focus) .cube-wrap,body:has(#tourDialog[open]) #solveView.study .cube-wrap{position:relative}
   main:has(#solveView.study:not(.hidden)){padding-bottom:12px}
 }
+
+/* study: the cube is turned by hand, so Next is not the main button here: the three play buttons one ordinary size */
+#solveView.study .play-row{gap:10px}
+#solveView.study .play-row .icon-btn{width:48px;height:48px}
+#solveView.study .play-row svg{width:26px;height:26px}
