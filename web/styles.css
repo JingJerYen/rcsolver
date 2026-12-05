@@ -530,20 +530,27 @@ html.speed-open,html.speed-open body{overflow:hidden}
 /* the guide switch, named, at the head's left: on shows the stages and what each one does */
 .guide-pill{display:inline-flex;align-items:center;gap:6px;flex:none;height:44px;margin-right:auto;padding:0 14px 0 12px;border-radius:22px;font-size:15px;font-weight:700;color:#39536e}
 .guide-pill[aria-pressed=true]{background:#195ed6;border-color:#195ed6;color:#fff}
-.step-note{display:none}
-/* the bar: the finish row and the whole sequence (both only at times), the slider, then the move beside the buttons */
-#solveView:not(.study) .playbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"done done" "seq seq" "slider slider" "move play";align-items:center;column-gap:10px}
-#solveView:not(.study) .slider-row{grid-area:slider;margin:0}
-#solveView:not(.study) .play-row{grid-area:play;gap:10px}
-#solveView:not(.study) .play-row .icon-btn{width:52px;height:52px}
-#solveView:not(.study) .play-row .next{width:76px;height:76px}
-/* the move, with its angle and the step count under it: what to turn now, all in one place */
-#solveView:not(.study) .move-row{grid-area:move;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"move move" "angle note";justify-content:start;align-items:baseline;gap:0 8px;min-height:0}
-#solveView:not(.study) .move{grid-area:move;text-align:left;white-space:nowrap;font-size:clamp(26px,8.6vw,36px);min-height:44px;line-height:44px}
-#solveView:not(.study) .angle{grid-area:angle;min-width:0;font-size:14px}
-#solveView:not(.study) .step-note{grid-area:note;display:block;font-size:14px;font-weight:700;color:#8593a5;white-space:nowrap;font-variant-numeric:tabular-nums}
-#solveView:not(.study) .angle:empty+.step-note{grid-column:1/-1}
-/* the whole sequence folds away behind the list button at the slider's end */
+#solveView:not(.study) .step-head{margin-bottom:8px}
+/* what to turn now, written large in a strip at the top of the cube's panel: the move and its angle, then the step count */
+#solveView:not(.study) .cube-wrap{padding-top:54px;border-radius:12px;background:radial-gradient(ellipse,#fff,#eaf0f8)}
+#solveView:not(.study) .cube{background:none}
+#solveView:not(.study) .move-row{position:absolute;left:12px;right:10px;top:2px;height:52px;min-height:0;display:flex;align-items:center;justify-content:flex-start;gap:10px;pointer-events:none}
+#solveView:not(.study) .move{min-height:0;font-size:46px;line-height:52px;text-align:left;white-space:nowrap}
+#solveView:not(.study) .angle{min-width:0;padding:1px 12px;border-radius:18px;background:#dbe7ff;color:#1d4ea8;font-size:26px;font-weight:800;line-height:34px}
+/* a half turn in white on dark: the one that is easy to stop short on */
+#solveView:not(.study) .angle.half{background:#192a40;color:#fff}
+#solveView:not(.study) .angle:empty{display:none}
+#solveView:not(.study) .step-note{margin-left:auto;padding:3px 12px;border-radius:18px;background:rgba(255,255,255,.85);color:#39536e;font-size:19px;font-weight:700;line-height:28px;white-space:nowrap;font-variant-numeric:tabular-nums}
+/* the bar: the finish row and the whole sequence (both only at times), the slider, then the buttons between the pace and the list */
+#solveView:not(.study) .playbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"done done done" "seq seq seq" "slider slider slider" "pace play list";align-items:center}
+#solveView:not(.study) .slider-row{display:contents}
+#solveView:not(.study) .slider{grid-area:slider;margin:0}
+#solveView:not(.study) .pace{grid-area:pace}
+#solveView:not(.study) .seq-toggle{grid-area:list}
+#solveView:not(.study) .play-row{grid-area:play;gap:12px}
+#solveView:not(.study) .play-row .icon-btn{width:56px;height:56px}
+#solveView:not(.study) .play-row .next{width:80px;height:80px}
+/* the whole sequence folds away behind the list button */
 .seq-toggle{color:#8a97a8;border-color:#e3e9f1}
 .seq-toggle[aria-expanded=true]{color:#195ed6;border-color:#195ed6;background:#e9f0ff}
 #solveView:not(.study) .sequence-row{grid-area:seq;margin:0 0 2px;padding:0;border-top:0}
@@ -555,13 +562,28 @@ html.speed-open,html.speed-open body{overflow:hidden}
 #solveView:not(.study) .stages-row{margin:8px 0 6px}
 #solveView:not(.study) .chip{height:32px}
 #solveView:not(.study) .guide-text{padding:8px 12px;margin-bottom:6px;font-size:13.5px;line-height:1.5}
-#solveView:not(.study) .step-head{margin-bottom:8px}
+/* narrow phones: smaller buttons, so the five still fit on the row */
+@media (max-width:380px){#solveView:not(.study) .play-row{gap:8px}#solveView:not(.study) .play-row .icon-btn{width:48px;height:48px}#solveView:not(.study) .play-row .next{width:72px;height:72px}#solveView:not(.study) .step-note{font-size:17px}#solveView:not(.study) .move{font-size:42px}#solveView:not(.study) .angle{font-size:24px}}
+@media (max-width:340px){#solveView:not(.study) .play-row{gap:6px}#solveView:not(.study) .play-row .icon-btn{width:44px;height:44px}#solveView:not(.study) .play-row .next{width:64px;height:64px}#solveView:not(.study) .pace,#solveView:not(.study) .seq-toggle{width:40px;height:40px}#solveView:not(.study) .move{font-size:38px}#solveView:not(.study) .angle{font-size:22px;padding:1px 9px}#solveView:not(.study) .step-note{font-size:15px;padding:3px 8px}#solveView:not(.study) .step-head .icon-btn{width:46px;height:46px}.guide-pill{padding:0 11px 0 9px}}
 @media (min-height:540px){
   main:has(#solveView:not(.hidden):not(.study)){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding-bottom:0}
   #solveView:not(.study){flex:1;display:flex;flex-direction:column;margin-bottom:0;padding-bottom:0;border-bottom:0;border-radius:16px 16px 0 0}
-  #solveView:not(.study) .cube-wrap{flex:1 1 0;min-height:150px;max-height:460px}
-  #solveView:not(.study) .cube{position:absolute;inset:0;width:100%;height:100%;max-height:none;aspect-ratio:auto}
+  #solveView:not(.study) .cube-wrap{flex:1 1 0;min-height:150px;max-height:460px;margin-bottom:8px}
+  #solveView:not(.study) .cube-wrap{container-type:size;padding-top:0}
+  #solveView:not(.study) .cube{position:absolute;inset:54px 0 0;width:100%;height:calc(100% - 54px);max-height:none;aspect-ratio:auto}
+  /* a tall panel has room above the cube: the strip lies over it and the cube keeps its full size */
+  @container (max-aspect-ratio:88/100){
+    #solveView:not(.study) .cube{inset:0;height:100%}
+  }
+  /* a low, wide panel (the guide is open on a short screen) has room beside the cube instead: the three go in a column on the left */
+  @container (min-aspect-ratio:117/100){
+    #solveView:not(.study) .cube{inset:0 0 0 104px;width:calc(100% - 104px);height:100%}
+    #solveView:not(.study) .move-row{right:auto;top:4px;height:auto;flex-direction:column;align-items:flex-start;gap:2px}
+    #solveView:not(.study) .step-note{margin:6px 0 0;padding:0;background:none;font-size:17px}
+  }
   #solveView:not(.study) .playbar{position:sticky;bottom:0;z-index:5;margin:auto -16px 0;padding:4px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e7edf5}
+  /* the stage note keeps room for three lines, so the cube under it seldom changes size between stages */
+  #solveView:not(.study) .guide-text{min-height:calc(4.5em + 38px)}
 }
 /* ---------- capture: one screen, the shutter at the bottom ---------- */
 /* the six photos sit in the head, between the count and the "?" */
@@ -584,8 +606,3 @@ html.speed-open,html.speed-open body{overflow:hidden}
 }
 /* ---------- home: on a short screen the turning cube shrinks, so the card under it clears the buttons ---------- */
 .hero-cube{width:min(78vw,340px,max(150px,calc(100vh - 420px)))}
-/* the stage note keeps room for three lines, so the cube under it seldom changes size between stages */
-@media (min-height:540px){#solveView:not(.study) .guide-text{min-height:calc(4.5em + 38px)}#solveView:not(.study) .cube-wrap{margin-bottom:8px}}
-/* narrow phones: smaller buttons leave the move and its count their room; the narrowest drop the angle */
-@media (max-width:380px){#solveView:not(.study) .playbar{column-gap:6px}#solveView:not(.study) .play-row{gap:8px}#solveView:not(.study) .play-row .icon-btn{width:46px;height:46px}#solveView:not(.study) .play-row .next{width:68px;height:68px}#solveView:not(.study) .step-note,#solveView:not(.study) .angle{font-size:13px}}
-@media (max-width:340px){#solveView:not(.study) .angle{display:none}#solveView:not(.study) .step-note{grid-column:1/-1}}

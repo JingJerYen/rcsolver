@@ -174,7 +174,6 @@ function setHero(on: boolean) {
 }
 
 function renderSaves() {
-  savesStale = false;
   const list = loadSaves();
   const root = $("saves");
   for (const v of miniViews) v.destroy();
@@ -247,25 +246,14 @@ titleDialog.querySelector("form")!.onsubmit = () => {
 $("titleCancel").onclick = () => titleDialog.close();
 
 /**
- * The solve screen keeps itself: a solve from the moment it is shown, a study once it has moves.
- * Each is one row on the home page (the newest on top), brought up to date as the step or the
- * moves change, so going home loses nothing and there is no save button to press twice.
+ * The save button: a row on the home page for what the solve screen holds. Pressing it again, or
+ * saving something opened from its row, brings that row up to date instead of adding another.
  */
 let saveId = 0;
-let saveTimer = 0;
-/** The home page's rows no longer match what is stored (they are drawn when home shows). */
-let savesStale = false;
-
-function saveNow() {
-  clearTimeout(saveTimer);
-  saveTimer = 0;
-  if (!net || $("solveView").classList.contains("hidden")) return;
-  // a study with nothing typed is not worth a row, unless it already has one
-  if (studying && !studyTokens.length && !saveId) return;
+function saveCurrent() {
+  if (!net) return;
   const list = loadSaves();
   const old = list.find((sv) => sv.ts === saveId);
-  const key = progressKey();
-  if (old && key === savedKey) return;
   const kind = { ...(studyArrows ? { centres: centreTurns(net.size, startState) } : {}), ...(studyWheel ? { wheels: { wedges: studyWheel, colours: wheelColours(startState) } } : {}), ...(studyPyra ? { pyra: pyraColours(startState) } : {}) };
   const entry: Save = studying
     ? { ts: old?.ts ?? Date.now(), size: net.size, faces: toNet(net.size, startState), moves: studyTokens, index: moveIndex, study: true, ...kind }
@@ -273,29 +261,22 @@ function saveNow() {
   if (old?.title) entry.title = old.title;
   saveId = entry.ts;
   storeSaves([entry, ...list.filter((sv) => sv.ts !== saveId)]);
-  savedKey = key;
-  savesStale = true;
+  renderSaves();
+  savedKey = progressKey();
+  const btn = $("save");
+  btn.classList.add("ok");
+  setTimeout(() => btn.classList.remove("ok"), 1500);
 }
-
-/** Soon rather than now: dragging the slider changes the step many times a second. */
-function queueSave() {
-  if (!saveTimer) saveTimer = window.setTimeout(saveNow, 400);
-}
-// the tab closed or sent to the background: write what is pending
-window.addEventListener("pagehide", saveNow);
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") saveNow();
-});
 
 function openSave(i: number) {
   const sv = loadSaves()[i];
   if (!sv) return;
   openSaved(sv);
-  // from here on this row is the one kept up to date
+  // saving again brings this row up to date
   saveId = sv.ts;
 }
 
-/** What a save would hold now; nothing is written while it matches what is stored. */
+/** What a save would hold now; leaving needs no confirmation while it matches the last save. */
 let savedKey = "";
 function progressKey(): string {
   if (!net) return "";
@@ -308,7 +289,6 @@ function resultKey(): string {
 
 /** Show a saved or shared solve at its step (or just the cube when it has no solution yet). */
 function openSaved(sv: Save) {
-  saveNow();
   if (sv.study) {
     openStudy(sv);
     return;
@@ -342,8 +322,6 @@ function openSaved(sv: Save) {
 }
 
 function showScreen(id: (typeof SCREENS)[number]) {
-  // leaving the solve screen: its row on the home page is brought up to date first
-  if (id !== "solveView") saveNow();
   for (const s of SCREENS) $(s).classList.toggle("hidden", s !== id);
   // lowercase letters are wheel turns only on a Magic Wheel study's own screen
   setWheelStudy(id === "solveView" && studying && studyWheel > 0, studyWheel || 4);
@@ -354,7 +332,6 @@ function showScreen(id: (typeof SCREENS)[number]) {
   home.classList.remove("confirm");
   $("homeIcon").classList.remove("hidden");
   $("homeX").classList.add("hidden");
-  if (id === "setup" && savesStale) renderSaves();
   setHero(id === "setup" && loadSaves().length === 0);
   if (id === "setup") {
     renderLearnCard();
@@ -385,7 +362,6 @@ function renderStep() {
 }
 
 async function startCapture() {
-  saveNow();
   size = null; // the model counts the stickers itself
   images = {};
   badFaces = [];
@@ -569,7 +545,6 @@ function setEditor(open: boolean) {
 }
 
 function showResult() {
-  saveNow();
   saveId = 0;
   if (!response) return;
   const n = response.size;
@@ -696,6 +671,8 @@ function showMove(mv: Move | null) {
   $("move").textContent = mv ? pretty(mv.token) : "";
   // a Pyraminx turns a third of the way round
   $("angle").textContent = mv ? (mv.k ? "120°" : Math.abs(mv.q) === 2 ? "180°" : "90°") : "";
+  // a half turn stands out: it is the one that is easy to stop short on
+  $("angle").classList.toggle("half", !!mv && !mv.k && Math.abs(mv.q) === 2);
 }
 
 /** Jump straight to step `index` (0 = as read), without animation. */
@@ -736,7 +713,6 @@ function renderSolve() {
   // a study sequence may end anywhere; only a solution that does not solve is a "?"
   if (done && !studying && !isSolved(cubeView.getState())) $("move").textContent = "?";
   renderDelTag();
-  queueSave();
 }
 
 const CHIP_ICONS: Record<Segment["kind"], string> = {
@@ -884,6 +860,10 @@ function setStudying(on: boolean) {
   cubeView.clearMarks();
   setTwistOn(twistOn);
   $("viewHome").setAttribute("aria-label", on ? tr("轉回正面（長按打亂）", "Turn back to the front (hold to scramble)") : tr("轉回正面", "Turn back to the front"));
+  // while solving the move, its angle and the step count are written large on the cube's panel;
+  // a study keeps them in the row above the slider, between its two switches
+  if (on) $("playbar").prepend($("moveRow"));
+  else $("cube").parentElement!.append($("moveRow"));
   // the copy button sits after the move text in study mode, after the token strip otherwise
   (on ? $("studyTextRow") : $("sequence").parentElement!).append($("copySeq"));
 }
@@ -921,8 +901,7 @@ function setStudyKind(arrows: boolean, wheel: number, pyra = false) {
 
 function startStudy(n: number, start: Sticker[], arrows = false, wheel = 0, pyra = false) {
   stopPlaying();
-  // whatever the screen held is kept first; the study gets a row of its own once it has moves
-  saveNow();
+  // a new study is a new row when saved (one opened from its row is told so after)
   saveId = 0;
   setStudyKind(arrows, wheel, pyra);
   studyKeyset = "layer";
@@ -1702,9 +1681,9 @@ function studyTour() {
       body: tr("交給求解器，一步步教你解。", "Hands the cube to the solver, move by move."),
     },
     {
-      targets: [$("home")],
-      title: tr("回首頁", "Home"),
-      body: tr("轉過的會自動留在首頁，之後接著玩。", "What you turned stays on the home page for later."),
+      targets: [$("save")],
+      title: tr("存檔", "Save"),
+      body: tr("存到首頁，之後接著玩。", "Keeps it on the home page for later."),
     },
   ]);
 }
@@ -1736,6 +1715,7 @@ $("studyGo").onclick = () => {
     moveIndex = 0;
     shownIndex = 0;
     studyFrom = null;
+    saveId = 0;
     setStudying(false);
     cubeView.setState(n, from);
     renderSolve();
@@ -1788,7 +1768,6 @@ $("studyTipLearn").onclick = () => {
 /** From a solve: study the cube as it is at this step. */
 $("toStudy").onclick = () => {
   if (!net || cubeView.animating) return;
-  saveNow();
   const from = { net, start: startState, moves, segments, index: moveIndex, saveId, savedKey };
   startStudy(net.size, applyAlgorithm(startState, moves.slice(0, moveIndex)), studyArrows, studyWheel, studyPyra);
   studyFrom = from;
@@ -1809,13 +1788,7 @@ $("backToSolve").onclick = () => {
   stopPlaying();
   const f = studyFrom;
   studyFrom = null;
-  // going back drops the study, its row on the home page included
-  clearTimeout(saveTimer);
-  saveTimer = 0;
-  if (saveId) {
-    storeSaves(loadSaves().filter((sv) => sv.ts !== saveId));
-    savesStale = true;
-  }
+  // the solve's own row again, if it has one
   saveId = f.saveId;
   savedKey = f.savedKey;
   net = f.net;
@@ -1886,9 +1859,9 @@ sizeDialog.addEventListener("click", (e) => {
 
 $("start").onclick = () => void startCapture();
 /**
- * The header's home button. Leaving would lose photos or a reading, so it asks first; with nothing
- * to lose (the home page, re-shooting one face, a solve or a study, which keep themselves) it goes
- * straight away.
+ * The header's home button. Leaving would lose photos, a reading or an unsaved solve, so it asks
+ * first; with nothing to lose (the home page, re-shooting one face, a solve just saved or opened
+ * and not moved since, a study with no moves yet) it goes straight away.
  */
 const leaveDialog = $<HTMLDialogElement>("leaveDialog");
 function goHome(current: (typeof SCREENS)[number] | undefined) {
@@ -1904,6 +1877,7 @@ $("home").onclick = () => {
     current === "capture" ? (singleShot || Object.keys(images).length === 0 ? null : tr("已經拍的照片會不見。", "The photos taken so far will be lost."))
     : current === "review" ? tr("已經拍的照片會不見。", "The photos taken so far will be lost.")
     : current === "result" && resultKey() !== savedKey ? tr("辨識的結果會不見。", "The colours that were read will be lost.")
+    : current === "solveView" && !(studying && studyTokens.length === 0) && progressKey() !== savedKey ? tr("沒存檔的進度會不見。", "Anything not saved will be lost.")
     : null;
   if (!keep) {
     goHome(current);
@@ -2209,6 +2183,7 @@ $("pace").onclick = () => {
   }
 };
 renderPace();
+$("save").onclick = saveCurrent;
 /* The whole sequence folds away behind the list button at the slider's end; remembered per device. */
 const SEQ_KEY = "rcsolver.sequence";
 function setSequenceOpen(on: boolean) {
