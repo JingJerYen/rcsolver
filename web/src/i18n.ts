@@ -19,6 +19,7 @@ const LABELS_EN: Record<string, string> = {
   "辨識出來的方塊，可拖曳旋轉": "The cube as read; drag to turn it",
   貼上方塊狀態: "Paste a cube state",
   複製整段轉法: "Copy all the moves",
+  整段轉法: "All the moves",
   自動播放: "Play",
   示範怎麼轉方塊的動畫: "Animation of how to turn the cube",
   每步停留時間: "Time per move",

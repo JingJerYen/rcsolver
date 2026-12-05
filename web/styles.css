@@ -526,3 +526,66 @@ html.speed-open,html.speed-open body{overflow:hidden}
 .keyset{display:flex;align-self:center;justify-self:center;margin:0 auto 6px;width:max-content;background:#dfe7f1;border-radius:20px;padding:3px}
 .keyset button{height:34px;padding:0 18px;border:0;border-radius:17px;background:transparent;color:#39536e;font-size:14px;font-weight:700}
 .keyset button[aria-selected="true"]{background:#fff;color:#195ed6;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* ---------- the solve screen (not a study): the cube takes the room there is, playback stays at the bottom ---------- */
+/* the guide switch, named, at the head's left: on shows the stages and what each one does */
+.guide-pill{display:inline-flex;align-items:center;gap:6px;flex:none;height:44px;margin-right:auto;padding:0 14px 0 12px;border-radius:22px;font-size:15px;font-weight:700;color:#39536e}
+.guide-pill[aria-pressed=true]{background:#195ed6;border-color:#195ed6;color:#fff}
+.step-note{display:none}
+/* the bar: the finish row and the whole sequence (both only at times), the slider, then the move beside the buttons */
+#solveView:not(.study) .playbar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"done done" "seq seq" "slider slider" "move play";align-items:center;column-gap:10px}
+#solveView:not(.study) .slider-row{grid-area:slider;margin:0}
+#solveView:not(.study) .play-row{grid-area:play;gap:10px}
+#solveView:not(.study) .play-row .icon-btn{width:52px;height:52px}
+#solveView:not(.study) .play-row .next{width:76px;height:76px}
+/* the move, with its angle and the step count under it: what to turn now, all in one place */
+#solveView:not(.study) .move-row{grid-area:move;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-areas:"move move" "angle note";justify-content:start;align-items:baseline;gap:0 8px;min-height:0}
+#solveView:not(.study) .move{grid-area:move;text-align:left;white-space:nowrap;font-size:clamp(26px,8.6vw,36px);min-height:44px;line-height:44px}
+#solveView:not(.study) .angle{grid-area:angle;min-width:0;font-size:14px}
+#solveView:not(.study) .step-note{grid-area:note;display:block;font-size:14px;font-weight:700;color:#8593a5;white-space:nowrap;font-variant-numeric:tabular-nums}
+#solveView:not(.study) .angle:empty+.step-note{grid-column:1/-1}
+/* the whole sequence folds away behind the list button at the slider's end */
+.seq-toggle{color:#8a97a8;border-color:#e3e9f1}
+.seq-toggle[aria-expanded=true]{color:#195ed6;border-color:#195ed6;background:#e9f0ff}
+#solveView:not(.study) .sequence-row{grid-area:seq;margin:0 0 2px;padding:0;border-top:0}
+#solveView:not(.study):not(.seq-open) .sequence-row{display:none}
+/* solved: a tick and the camera for the next cube, above the slider, so no button moves */
+#solveView:not(.study) .done{grid-area:done;flex-direction:row;justify-content:center;gap:14px;margin:2px 0 4px}
+#solveView:not(.study) .done .check{font-size:40px}
+#solveView:not(.study) .done .go{flex:0 1 200px;min-height:48px}
+#solveView:not(.study) .stages-row{margin:8px 0 6px}
+#solveView:not(.study) .chip{height:32px}
+#solveView:not(.study) .guide-text{padding:8px 12px;margin-bottom:6px;font-size:13.5px;line-height:1.5}
+#solveView:not(.study) .step-head{margin-bottom:8px}
+@media (min-height:540px){
+  main:has(#solveView:not(.hidden):not(.study)){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding-bottom:0}
+  #solveView:not(.study){flex:1;display:flex;flex-direction:column;margin-bottom:0;padding-bottom:0;border-bottom:0;border-radius:16px 16px 0 0}
+  #solveView:not(.study) .cube-wrap{flex:1 1 0;min-height:150px;max-height:460px}
+  #solveView:not(.study) .cube{position:absolute;inset:0;width:100%;height:100%;max-height:none;aspect-ratio:auto}
+  #solveView:not(.study) .playbar{position:sticky;bottom:0;z-index:5;margin:auto -16px 0;padding:4px 16px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #e7edf5}
+}
+/* ---------- capture: one screen, the shutter at the bottom ---------- */
+/* the six photos sit in the head, between the count and the "?" */
+#capture .step-head{gap:8px}
+#capture .thumbs{flex:1;min-width:0;margin:0;grid-template-columns:repeat(6,minmax(0,34px));justify-content:center;gap:5px}
+#capture .thumb{border-radius:7px}
+#capture .thumb span{left:3px;top:0;font-size:11px}
+#capture .thumb.ok::after{right:2px;bottom:0;font-size:10px}
+.vf-wrap{display:flex;justify-content:center}
+@media (min-height:520px){
+  main:has(#capture:not(.hidden)){display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;padding-bottom:0}
+  #capture{flex:1;display:flex;flex-direction:column;margin-bottom:0;padding-bottom:0;border-bottom:0;border-radius:16px 16px 0 0}
+  #capture .guide{flex:none;height:clamp(110px,18vh,210px)}
+  #capture .shutter-row{position:sticky;bottom:0;z-index:5;margin:auto -16px 0;padding:10px 40px calc(12px + env(safe-area-inset-bottom));background:#fff}
+  /* the viewfinder stays square (the photo is cut from its frame): as large as the room left allows */
+  @supports (width:1cqmin){
+    .vf-wrap{flex:1 1 0;min-height:200px;align-items:center;container-type:size}
+    .vf-wrap .viewfinder{flex:none;width:100cqmin}
+  }
+}
+/* ---------- home: on a short screen the turning cube shrinks, so the card under it clears the buttons ---------- */
+.hero-cube{width:min(78vw,340px,max(150px,calc(100vh - 420px)))}
+/* the stage note keeps room for three lines, so the cube under it seldom changes size between stages */
+@media (min-height:540px){#solveView:not(.study) .guide-text{min-height:calc(4.5em + 38px)}#solveView:not(.study) .cube-wrap{margin-bottom:8px}}
+/* narrow phones: smaller buttons leave the move and its count their room; the narrowest drop the angle */
+@media (max-width:380px){#solveView:not(.study) .playbar{column-gap:6px}#solveView:not(.study) .play-row{gap:8px}#solveView:not(.study) .play-row .icon-btn{width:46px;height:46px}#solveView:not(.study) .play-row .next{width:68px;height:68px}#solveView:not(.study) .step-note,#solveView:not(.study) .angle{font-size:13px}}
+@media (max-width:340px){#solveView:not(.study) .angle{display:none}#solveView:not(.study) .step-note{grid-column:1/-1}}
