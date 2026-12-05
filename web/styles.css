@@ -363,6 +363,9 @@ th{color:#607189;font-weight:600}
 /* a long press on the view button scrambles in study mode: it sinks while held */
 .view-btn{transition:transform .6s ease,background-color .6s ease}
 #solveView.study .view-btn.holding{transform:scale(.85);background:#e3ecfb}
+/* the eye, held: it sinks and reddens until, at 0.6 s, every dot is cleared */
+#studyFocusBtn{transition:transform .6s ease,background-color .6s ease}
+#studyFocusBtn.holding{transform:scale(.85);background:#fde8e8;color:#c92a2a}
 /* ---------- learning mode ---------- */
 /* the home card: where learning left off */
 .learn-card{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;margin:6px 0 14px;border-radius:18px;border-color:#dde5ef;text-align:left;color:#192a40;box-shadow:0 6px 18px rgba(25,94,214,.08)}

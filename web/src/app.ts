@@ -1623,7 +1623,7 @@ function studyTour() {
     {
       targets: [$("studyFocusBtn")],
       title: tr("只看圓點", "Dots only"),
-      body: tr("只留有圓點的塊的顏色。", "Only the dotted pieces keep their colours."),
+      body: tr("點：只留有圓點的塊的顏色。長按：清掉所有圓點。", "Tap: only the dotted pieces keep their colours. Hold: clear every dot."),
     },
     {
       targets: [$("twistBtn")],
@@ -1722,8 +1722,30 @@ $("toStudy").onclick = () => {
   $("backToSolve").classList.remove("hidden");
 };
 
-/** The eye: only the marked pieces keep their colours, so it is easy to follow where they go. */
+/** The eye: only the marked pieces keep their colours, so it is easy to follow where they go. Held, it clears every mark. */
+let marksTimer = 0;
+let marksClearedByHold = false;
+function endMarksHold() {
+  clearTimeout(marksTimer);
+  $("studyFocusBtn").classList.remove("holding");
+}
+$("studyFocusBtn").addEventListener("pointerdown", () => {
+  marksClearedByHold = false;
+  $("studyFocusBtn").classList.add("holding");
+  marksTimer = window.setTimeout(() => {
+    endMarksHold();
+    marksClearedByHold = true;
+    // no marks left: the eye switches itself off (onMarks below)
+    cubeView.clearMarks();
+    noteMove(tr("清除圓點", "Dots cleared"));
+    navigator.vibrate?.(30);
+  }, SCRAMBLE_HOLD_MS);
+});
+for (const type of ["pointerup", "pointercancel", "pointerleave"]) $("studyFocusBtn").addEventListener(type, endMarksHold);
+$("studyFocusBtn").addEventListener("contextmenu", (e) => e.preventDefault());
 $("studyFocusBtn").onclick = () => {
+  // the click that ends a long press is not a tap
+  if (marksClearedByHold) return void (marksClearedByHold = false);
   setMarkedOnly(!markedOnly);
   noteMove(markedOnly ? tr("只看圓點", "Dots only") : tr("全部顯示", "All colours"));
 };
