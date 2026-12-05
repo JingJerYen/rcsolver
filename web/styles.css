@@ -103,8 +103,6 @@ th{color:#607189;font-weight:600}
 .token{cursor:pointer}
 .play-row .next{width:84px;height:84px}
 .play-row .play{width:60px;height:60px}
-.done{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:14px}
-.check{font-size:72px;line-height:1;color:#197948;font-weight:800}
 .step-head .icon-btn{margin-left:auto}
 .step-head .icon-btn+.icon-btn{margin-left:8px}
 .icon-btn.tall{width:60px;height:60px;border-radius:12px}
@@ -250,15 +248,6 @@ th{color:#607189;font-weight:600}
 /* held: it sinks and reddens until, at 0.6 s, every move is deleted */
 .study-del.holding{transform:scale(.85);background:#fde8e8}
 .study-input .go{min-height:56px}
-/* Hint left of Go: where the cube is in the beginner's method, said above the row and ringed on the cube */
-.study-go-row{display:flex;gap:10px}
-.study-hint{flex:none;min-height:56px;padding:0 18px;border-radius:28px;border:1px solid #e0a21c;background:#fff7df;color:#6b4b00;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px}
-.study-hint[aria-pressed="true"]{border:2px solid #e0a21c;background:#ffe9a8}
-.study-tip{display:flex;align-items:center;gap:10px;padding:10px 10px 10px 14px;border-radius:14px;background:#f2f6fd;border:1px solid #c9d9f3}
-.study-tip-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.study-tip-text b{font-size:14px;color:#195ed6}
-.study-tip-text span{font-size:15px;line-height:1.5}
-.study-tip-learn{flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:0;background:#195ed6;color:#fff;font-size:14px;font-weight:700}
 .ai-fail .dialog-title{display:flex;align-items:center;gap:8px;font-size:17px}
 .ai-fail .muted{margin:4px 0 0;font-size:14px}
 .link-btn{align-self:center;border:0;background:none;color:#195ed6;min-height:44px}
@@ -515,7 +504,7 @@ html.speed-open,html.speed-open body{overflow:hidden}
 .del-tag{position:absolute;right:-6px;top:-6px;padding:1px 6px;border-radius:9px;background:#fff7df;border:1px solid #e0a21c;color:#6b4b00;font-size:12px;font-weight:800;line-height:16px;pointer-events:none}
 /* the 3×3 with arrows on its centres: no hint or share (a link carries colours only) */
 .size-grid.manual .size-arrows{display:none}
-#solveView.arrows #studyHint,#solveView.arrows #shareSolve{display:none}
+#solveView.arrows #shareSolve{display:none}
 /* a computer's hover label under an icon button (hoverTips.ts) */
 .hover-tip{position:fixed;z-index:100;max-width:240px;padding:5px 9px;border-radius:8px;background:#192a40;color:#fff;font-size:12.5px;font-weight:600;line-height:1.35;pointer-events:none;opacity:0;transition:opacity .12s}
 .hover-tip.on{opacity:1}
@@ -542,7 +531,7 @@ html.speed-open,html.speed-open body{overflow:hidden}
 #solveView:not(.study) .angle:empty{display:none}
 #solveView:not(.study) .step-note{margin-left:auto;padding:3px 12px;border-radius:18px;background:rgba(255,255,255,.85);color:#39536e;font-size:19px;font-weight:700;line-height:28px;white-space:nowrap;font-variant-numeric:tabular-nums}
 /* the bar: the finish row and the whole sequence (both only at times), the slider, then the buttons between the pace and the list */
-#solveView:not(.study) .playbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"done done done" "seq seq seq" "slider slider slider" "pace play list";align-items:center}
+#solveView:not(.study) .playbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"seq seq seq" "slider slider slider" "pace play list";align-items:center}
 #solveView:not(.study) .slider-row{display:contents}
 #solveView:not(.study) .slider{grid-area:slider;margin:0}
 #solveView:not(.study) .pace{grid-area:pace}
@@ -556,9 +545,6 @@ html.speed-open,html.speed-open body{overflow:hidden}
 #solveView:not(.study) .sequence-row{grid-area:seq;margin:0 0 2px;padding:0;border-top:0}
 #solveView:not(.study):not(.seq-open) .sequence-row{display:none}
 /* solved: a tick and the camera for the next cube, above the slider, so no button moves */
-#solveView:not(.study) .done{grid-area:done;flex-direction:row;justify-content:center;gap:14px;margin:2px 0 4px}
-#solveView:not(.study) .done .check{font-size:40px}
-#solveView:not(.study) .done .go{flex:0 1 200px;min-height:48px}
 #solveView:not(.study) .stages-row{margin:8px 0 6px}
 #solveView:not(.study) .chip{height:32px}
 #solveView:not(.study) .guide-text{padding:8px 12px;margin-bottom:6px;font-size:13.5px;line-height:1.5}

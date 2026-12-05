@@ -14,8 +14,7 @@ import { decodeShare, encodeShare } from "./share.js";
 import { applyAlgorithm, centreTurns, fromNet, isSolved, parseAlgorithm, parseMove, parseWheelMove, pointCentres, rotateAbout, rotateVec, toNet, wheelColours, wheelToken, withCentreTurns, withWheels, type Move, type Sticker, type Vec } from "./cubeState.js";
 import { CubeView } from "./cubeView.js";
 import { runTour } from "./tour.js";
-import { axisLabels, initLearn, learnTest, openLessonFrom, renderLearnCard } from "./learnView.js";
-import { studyHint } from "./hint.js";
+import { axisLabels, initLearn, learnTest, renderLearnCard } from "./learnView.js";
 import { solveArrows } from "./solvers/arrows.js";
 import { solveWheel } from "./solvers/wheel.js";
 import { BUILT_IN } from "./builtInMacros.js";
@@ -575,8 +574,6 @@ function showResult() {
 
 let moves: Move[] = [];
 let moveIndex = 0;
-/** The study hint on show: the step, shown move and moves it was worked out for (any change puts it away). */
-let hintShownAt: string | null = null;
 /** Cube as it was read, so any step can be reached by replaying the moves before it. */
 let startState: Sticker[] = [];
 let playing = false;
@@ -694,7 +691,6 @@ function renderSequence() {
 }
 
 function renderSolve() {
-  if (hintShownAt !== null && (!studying || hintMark() !== hintShownAt)) clearStudyHint();
   const done = moveIndex >= moves.length;
   $("progress").textContent = $("stepNote").textContent = `${moves.length ? shownIndex + 1 : 0} / ${moves.length}`;
   const slider = $<HTMLInputElement>("slider");
@@ -707,7 +703,6 @@ function renderSolve() {
   $<HTMLButtonElement>("prev").disabled = moveIndex === 0 || cubeView.animating;
   $<HTMLButtonElement>("next").disabled = done || cubeView.animating;
   $<HTMLButtonElement>("play").disabled = done;
-  $("done").classList.toggle("hidden", !done);
   $("playIcon").classList.toggle("hidden", playing);
   $("pauseIcon").classList.toggle("hidden", !playing);
   // a study sequence may end anywhere; only a solution that does not solve is a "?"
@@ -853,7 +848,6 @@ function netFor(n: number, stickers: Sticker[]): NetState {
 
 function setStudying(on: boolean) {
   studying = on;
-  if (hintShownAt !== null) clearStudyHint();
   $("solveView").classList.toggle("study", on);
   // tapping a sticker marks it in study mode (not on a Pyraminx); every new study starts without marks
   cubeView.setMarking(on && !studyPyra);
@@ -1671,11 +1665,6 @@ function studyTour() {
       body: tr("一步一步看或自動播；拉桿跳到任一步。", "Step through or play; the slider jumps to any move."),
     },
     {
-      targets: [$("studyHint")],
-      title: tr("提示", "Hint"),
-      body: tr("告訴你現在做到哪一步。", "Tells you which step you are at."),
-    },
-    {
       targets: [$("studyGo")],
       title: tr("求解", "Solve"),
       body: tr("交給求解器，一步步教你解。", "Hands the cube to the solver, move by move."),
@@ -1722,48 +1711,6 @@ $("studyGo").onclick = () => {
   })();
 };
 
-/*
- * Hint, left of Go: which step of the beginner's method the cube on screen is at, in a line
- * above the row, with the pieces still to do ringed on the cube (`web/src/hint.ts`). Any move,
- * step or edit puts it away; a 2×2 or 3×3 step offers its lesson, and the lesson's × comes back.
- */
-const hintMark = () => `${moveIndex}|${shownIndex}|${studyTokens.join(" ")}`;
-let hintLesson: { size: 2 | 3; index: number } | null = null;
-function clearStudyHint() {
-  hintShownAt = null;
-  $("studyTip").classList.add("hidden");
-  $("studyHint").setAttribute("aria-pressed", "false");
-  cubeView.setGuides(null);
-}
-$("studyHintLabel").textContent = tr("提示", "Hint");
-$("studyTipLearn").textContent = tr("去學這一關", "Learn this step");
-$("studyHint").onclick = () => {
-  if (!net || cubeView.animating) return;
-  if (hintShownAt !== null) return clearStudyHint();
-  stopPlaying();
-  // the Magic Wheel's hint is one line, whatever the state
-  const h = studyPyra
-    ? { title: tr("金字塔", "Pyraminx"), body: tr("先把四個小尖角轉到跟下面同色，再解其他的。", "Turn the four tips to match the pieces under them first, then solve the rest."), rings: new Set<string>(), lesson: undefined }
-    : studyWheel
-    ? { title: tr("魔輪", "Magic Wheel"), body: tr("先解完方塊，再解輪子，類似 4×4 的中心。", "Solve the cube first, then the wheels, like a 4×4's centres."), rings: new Set<string>(), lesson: undefined }
-    : studyHint(net.size, cubeView.getState());
-  hintLesson = h?.lesson ?? null;
-  $("studyTipTitle").textContent = h ? h.title : tr("看不出來", "Can't tell");
-  $("studyTipBody").textContent = h ? h.body : tr("這個方塊的顏色對不起來，沒辦法判斷。", "The colours on this cube do not add up, so there is no hint.");
-  $("studyTipLearn").classList.toggle("hidden", !hintLesson);
-  $("studyTip").classList.remove("hidden");
-  $("studyHint").setAttribute("aria-pressed", "true");
-  cubeView.setGuides(h && h.rings.size ? { arrows: [], rings: h.rings } : null);
-  hintShownAt = hintMark();
-  // the card pushes the buttons down: keep the row (and the card above it) in sight
-  $("studyGo").scrollIntoView({ block: "nearest", behavior: "smooth" });
-};
-$("studyTipLearn").onclick = () => {
-  if (!hintLesson) return;
-  const { size: s, index } = hintLesson;
-  clearStudyHint();
-  openLessonFrom(s, index, () => showScreen("solveView"));
-};
 
 /** From a solve: study the cube as it is at this step. */
 $("toStudy").onclick = () => {
@@ -2230,7 +2177,6 @@ $("play").onclick = () => {
   renderSolve();
   void step(1);
 };
-$("restart").onclick = () => void startCapture();
 $("copySeq").onclick = () => copyText(moves.map((m) => m.token).join(" "), $("copySeq"));
 // A shared link carries the cube (s), its solution (m) and the step reached (i) in the hash.
 /** The cube after the first `index` of `moves`. */

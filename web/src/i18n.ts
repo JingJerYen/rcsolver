@@ -30,7 +30,6 @@ const LABELS_EN: Record<string, string> = {
   導覽模式: "Guide mode",
   可拖曳旋轉視角的方塊: "Cube; drag to change the view",
   再拍一組: "Take a new set",
-  再來一次: "Again",
   全部還原: "Undo all fixes",
   儲存: "Save",
   修正顏色: "Fix colours",

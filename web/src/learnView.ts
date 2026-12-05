@@ -181,18 +181,7 @@ function focusLesson(on: boolean) {
   view.setFocus(grey ? { pieces } : null);
 }
 
-/** Where the lesson's × goes: the map, or back to the screen that opened it (the study mode's hint). */
-let backTo: (() => void) | null = null;
-
-/** Open a lesson from outside the map; its × comes back through `back`. */
-export function openLessonFrom(size: LearnSize, index: number, back: () => void) {
-  setMapSize(size);
-  openLesson(size, index);
-  backTo = back;
-}
-
 function openLesson(size: LearnSize, index: number) {
-  backTo = null;
   // a lesson left while its cube was still rolling over: stop that roll
   view.cancelAnimation();
   const lesson = LESSONS[size][index]!;
@@ -455,12 +444,7 @@ export function initLearn(showScreen: (id: Screen | "setup") => void) {
     const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-i]");
     if (b && !b.disabled) openLesson(mapSize, Number(b.dataset.i));
   };
-  $("learnBack").onclick = () => {
-    const back = backTo;
-    backTo = null;
-    if (back) back();
-    else openLearnMap();
-  };
+  $("learnBack").onclick = () => openLearnMap();
   $("lessonDemos").onclick = async (e) => {
     // a card's copy button: its moves as typed (R U R' U'), to paste into study mode or anywhere
     const c = (e.target as HTMLElement).closest<HTMLElement>("[data-copy]");

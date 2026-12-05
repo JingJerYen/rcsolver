@@ -170,10 +170,6 @@
       <button class="icon-btn play" id="play" aria-label="自動播放"><svg id="playIcon" viewBox="0 0 24 24" width="30" height="30"><path d="M8 5l11 7-11 7z" fill="currentColor"/></svg><svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" width="30" height="30"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg></button>
       <button class="icon-btn primary next" id="next" aria-label="下一步"><svg viewBox="0 0 24 24" width="30" height="30"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     </div>
-    <div class="done solve-only hidden" id="done">
-      <div class="check">✓</div>
-      <button class="primary go" id="restart" aria-label="再來一次"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M4 7h3l2-2h6l2 2h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
-    </div>
     <div class="sequence-row">
       <div class="sequence" id="sequence"></div>
       <button class="icon-btn small-btn" id="copySeq" aria-label="複製整段轉法"><svg viewBox="0 0 24 24" width="20" height="20"><rect x="9" y="9" width="11" height="11" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 9V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h4" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
@@ -184,8 +180,7 @@
       <div class="keys" id="studyKeys"></div>
       <div class="krow" id="studyTurns"><button type="button" class="k" data-tok="x">x</button><button type="button" class="k" data-tok="x'">x′</button><button type="button" class="k" data-tok="y">y</button><button type="button" class="k" data-tok="y'">y′</button><button type="button" class="k" data-tok="z">z</button><button type="button" class="k" data-tok="z'">z′</button></div>
       <div class="macro-row" id="studyMacros"></div>
-      <div class="study-tip hidden" id="studyTip" role="status"><div class="study-tip-text"><b id="studyTipTitle"></b><span id="studyTipBody"></span></div><button type="button" class="study-tip-learn hidden" id="studyTipLearn">去學這一關</button></div>
-      <div class="study-go-row"><button type="button" class="study-hint" id="studyHint" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span id="studyHintLabel">提示</span></button><button class="primary go" id="studyGo" aria-label="求解">Go</button></div>
+      <button class="primary go" id="studyGo" aria-label="求解">Go</button>
     </div>
   </section>
 
