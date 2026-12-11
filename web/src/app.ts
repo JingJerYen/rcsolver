@@ -21,6 +21,7 @@ import { BUILT_IN } from "./builtInMacros.js";
 import { PYRA_HOLDS, parsePyraMove, pyraColours, pyraFromColours, pyraScrambleTokens, pyraSolved, solvePyra } from "./pyraminx.js";
 import { initSpeed, renderSpeedCard, speedTest } from "./speedView.js";
 import { initHoverTips } from "./hoverTips.js";
+import { buildPattern, patternName, patternsFor } from "./patterns.js";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 localizePage(document);
@@ -34,7 +35,7 @@ $("leaveCancel").textContent = tr("取消", "Cancel");
 $("leaveGo").textContent = tr("回首頁", "Go home");
 $("manualNote").textContent = tr("AI 暫時無法辨識。點一面放大，照著照片填顏色。", "The AI couldn't read the photos. Tap a face and fill in the colours from its photo.");
 
-const SCREENS = ["setup", "capture", "review", "result", "solveView", "learnMap", "learnView", "learnDone"] as const;
+const SCREENS = ["setup", "capture", "review", "result", "solveView", "learnMap", "learnView", "learnDone", "patterns"] as const;
 
 /* ---------- saved solves (this browser only, the latest touched first) ---------- */
 
@@ -258,6 +259,8 @@ function saveCurrent() {
     ? { ts: old?.ts ?? Date.now(), size: net.size, faces: toNet(net.size, startState), moves: studyTokens, index: moveIndex, study: true, ...kind }
     : { ts: old?.ts ?? Date.now(), size: net.size, faces: toNet(net.size, startState), moves: moves.map((m) => m.token), index: moveIndex, ...(segments ? { segments } : {}), ...kind };
   if (old?.title) entry.title = old.title;
+  else if (!old && !studying && playingPattern()) entry.title = patternName(playingPattern()!.id) ?? undefined;
+  if (entry.title === undefined) delete entry.title;
   saveId = entry.ts;
   storeSaves([entry, ...list.filter((sv) => sv.ts !== saveId)]);
   renderSaves();
@@ -335,7 +338,9 @@ function showScreen(id: (typeof SCREENS)[number]) {
   if (id === "setup") {
     renderLearnCard();
     renderSpeedCard();
+    renderPatternCard();
   }
+  if (id !== "patterns") clearPatternViews();
 }
 
 /* ---------- capture flow ---------- */
@@ -705,8 +710,15 @@ function renderSolve() {
   $<HTMLButtonElement>("play").disabled = done;
   $("playIcon").classList.toggle("hidden", playing);
   $("pauseIcon").classList.toggle("hidden", !playing);
-  // a study sequence may end anywhere; only a solution that does not solve is a "?"
-  if (done && !studying && !isSolved(cubeView.getState())) $("move").textContent = "?";
+  const pattern = studying ? null : playingPattern();
+  $("patternBar").classList.toggle("hidden", !pattern);
+  if (pattern) {
+    $("patternTitle").textContent = patternName(pattern.id) ?? "";
+    $("patternOut").setAttribute("aria-selected", String(!pattern.back));
+    $("patternBack").setAttribute("aria-selected", String(pattern.back));
+  }
+  // a study sequence may end anywhere, and so may a pattern being made; only a solution that does not solve is a "?"
+  if (done && !studying && !(pattern && !pattern.back) && !isSolved(cubeView.getState())) $("move").textContent = "?";
   renderDelTag();
 }
 
@@ -716,6 +728,7 @@ const CHIP_ICONS: Record<Segment["kind"], string> = {
   parity: `<svg viewBox="0 0 24 24"><path d="M4 9h13l-3-3M20 15H7l3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
   cube3: `<span>3×3</span>`,
   optimal: `<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z" fill="currentColor"/></svg>`,
+  pattern: `<span>★</span>`,
 };
 
 /**
@@ -741,7 +754,10 @@ function renderGuide() {
       const done = moveIndex >= c.to;
       const current = at >= c.from && at < c.to;
       const p = Math.max(0, Math.min(1, (moveIndex - c.from) / (c.to - c.from)));
-      return `<button class="chip${done ? " complete" : ""}${current ? " current" : ""}" data-i="${i}" style="--p:${Math.round(p * 100)}%">${CHIP_ICONS[c.kind]}</button>`;
+      // a pattern's parts keep their numbers when it is turned back (the last made comes first)
+      const part = c.kind === "pattern" ? segmentAt(segments!, c.from) : null;
+      const icon = part?.kind === "pattern" && part.parts > 1 ? `<span>${part.part + 1}</span>` : CHIP_ICONS[c.kind];
+      return `<button class="chip${done ? " complete" : ""}${current ? " current" : ""}" data-i="${i}" style="--p:${Math.round(p * 100)}%">${icon}</button>`;
     })
     .join("");
   const seg = segmentAt(segments, at);
@@ -1898,6 +1914,8 @@ window.addEventListener("popstate", () => {
   else if (current === "learnView") $("learnBack").click();
   // a study opened from a solve goes back to that solve, as its own back button does
   else if (current === "solveView" && studying && studyFrom) $("backToSolve").click();
+  // a pattern goes back to the menu it was picked from
+  else if (current === "solveView" && !studying && playingPattern()) openPatterns();
   // (asks first, as the home button does, when something unsaved would be lost)
   else if (current !== "setup") $("home").click();
   syncBack();
@@ -2207,6 +2225,124 @@ $("play").onclick = () => {
   void step(1);
 };
 $("copySeq").onclick = () => copyText(moves.map((m) => m.token).join(" "), $("copySeq"));
+/* ---------- patterns: pick one, then make it from solved or turn it back ---------- */
+
+const PATTERN_SIZE_KEY = "rcsolver.patternSize";
+let patternSize = 3;
+try {
+  const saved = Number(localStorage.getItem(PATTERN_SIZE_KEY));
+  if (SOLVABLE.includes(saved)) patternSize = saved;
+} catch {
+  /* storage unavailable */
+}
+let patternViews: CubeView[] = [];
+
+/** The pattern on the solve screen, read off its segments, so saves and trips to a study keep it. */
+function playingPattern(): { id: string; back: boolean } | null {
+  const s = segments?.[0];
+  return s?.kind === "pattern" ? { id: s.id, back: s.back } : null;
+}
+
+function renderPatternCard() {
+  $("patternCardTitle").textContent = tr("轉出花樣", "Patterns");
+  $("patternCardSub").textContent = tr("棋盤格、十字、同心方框⋯", "Checkerboard, plus, rings…");
+}
+
+function clearPatternViews() {
+  for (const v of patternViews) v.destroy();
+  patternViews = [];
+}
+
+/** The menu: sizes across the top, a card for each pattern of that size with the pattern drawn on it. */
+function renderPatterns() {
+  $("patternsTitle").textContent = tr("花樣", "Patterns");
+  $("patternSizes").innerHTML = SOLVABLE.map((n) => `<button type="button" role="tab" data-size="${n}" aria-selected="${n === patternSize}">${n}×${n}</button>`).join("");
+  clearPatternViews();
+  const list = patternsFor(patternSize);
+  const grid = $("patternGrid");
+  grid.innerHTML = list.map((p) => `<button type="button" class="pattern-item" data-id="${p.id}"><canvas class="mini" aria-hidden="true"></canvas><b>${esc(p.name)}</b><span class="badge">${tr(`${p.moves} 步`, `${p.moves} moves`)}</span></button>`).join("");
+  const solved = solvedState(patternSize);
+  grid.querySelectorAll("canvas").forEach((canvas, i) => {
+    const view = new CubeView(canvas);
+    view.setState(patternSize, applyAlgorithm(solved, parseAlgorithm(buildPattern(list[i]!.id, patternSize)!.tokens.join(" "), patternSize)));
+    view.resetView();
+    patternViews.push(view);
+  });
+  const note = $("patternNote");
+  note.textContent = tr("2×2 沒有中心塊和邊塊，能轉出的花樣比較少。", "A 2×2 has no centres or edges, so it has fewer patterns.");
+  note.classList.toggle("hidden", patternSize !== 2);
+}
+
+function openPatterns() {
+  stopPlaying();
+  showScreen("patterns");
+  renderPatterns();
+}
+
+/** Play a pattern on the solve screen: from solved to the pattern, or (`back`) from the pattern to solved. */
+function startPattern(id: string, n: number, back: boolean) {
+  const built = buildPattern(id, n, back);
+  const made = buildPattern(id, n);
+  if (!built || !made) return;
+  stopPlaying();
+  saveId = 0;
+  setStudying(false);
+  setStudyKind(false, 0);
+  studyFrom = null;
+  size = n;
+  images = {};
+  const solved = solvedState(n);
+  startState = back ? applyAlgorithm(solved, parseAlgorithm(made.tokens.join(" "), n)) : solved;
+  net = netFor(n, startState);
+  moves = parseAlgorithm(built.tokens.join(" "), n);
+  segments = built.segments;
+  moveIndex = 0;
+  shownIndex = 0;
+  cubeView.setState(n, startState);
+  cubeView.resetView();
+  showScreen("solveView");
+  renderSolve();
+  savedKey = progressKey();
+}
+
+$("patternCard").onclick = openPatterns;
+$("patternSizes").onclick = (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("button[data-size]");
+  if (!b) return;
+  patternSize = Number(b.dataset.size);
+  try {
+    localStorage.setItem(PATTERN_SIZE_KEY, String(patternSize));
+  } catch {
+    /* storage unavailable */
+  }
+  renderPatterns();
+};
+$("patternGrid").onclick = (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>(".pattern-item");
+  if (b?.dataset.id) startPattern(b.dataset.id, patternSize, false);
+};
+$("patternOut").textContent = tr("轉出花樣", "Make it");
+$("patternBack").textContent = tr("轉回還原", "Undo it");
+/* Partway, the switch keeps the cube as it is: k moves into making a pattern is the same cube as
+   (all − k) moves into turning it back, since one way is the other undone. */
+$("patternDir").onclick = (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("button[data-back]");
+  const p = playingPattern();
+  if (!b || !p || !net || cubeView.animating) return;
+  const back = b.dataset.back === "1";
+  if (back === p.back) return;
+  // nothing turned yet: start the other way from its own beginning (the pattern, to turn it back)
+  if (moveIndex === 0) return void startPattern(p.id, net.size, back);
+  const built = buildPattern(p.id, net.size, back);
+  if (!built) return;
+  stopPlaying();
+  const at = moves.length - moveIndex;
+  startState = applyAlgorithm(startState, moves);
+  moves = parseAlgorithm(built.tokens.join(" "), net.size);
+  segments = built.segments;
+  jumpTo(at, Math.max(0, at - 1));
+};
+
 // A shared link carries the cube (s), its solution (m) and the step reached (i) in the hash.
 /** The cube after the first `index` of `moves`. */
 function cubeAtStep(size: number, faces: Record<Face, string[]>, moves: string[], index: number): Record<Face, string[]> {

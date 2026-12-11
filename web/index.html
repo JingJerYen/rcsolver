@@ -27,6 +27,7 @@
     </div>
     <button type="button" class="learn-card" id="learnCard"><span class="learn-card-icon"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 11.2V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.8M22 9v6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="learn-card-text"><b id="learnCardTitle">學會自己解</b><span id="learnCardSub"></span><span class="learn-bar"><span id="learnCardBar"></span></span></span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" class="learn-card-go"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button type="button" class="learn-card speed-card" id="speedCard"><span class="learn-card-icon"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 13.5V9.5M10 2.5h4M18.5 6l1.5-1.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span class="learn-card-text"><b id="speedCardTitle">速轉計時</b><span id="speedCardSub"></span></span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" class="learn-card-go"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="learn-card pattern-card" id="patternCard"><span class="learn-card-icon"><svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="2"/><rect x="5.5" y="5.5" width="4" height="4" rx=".8" fill="currentColor"/><rect x="14.5" y="5.5" width="4" height="4" rx=".8" fill="currentColor"/><rect x="10" y="10" width="4" height="4" rx=".8" fill="currentColor"/><rect x="5.5" y="14.5" width="4" height="4" rx=".8" fill="currentColor"/><rect x="14.5" y="14.5" width="4" height="4" rx=".8" fill="currentColor"/></svg></span><span class="learn-card-text"><b id="patternCardTitle">轉出花樣</b><span id="patternCardSub"></span></span><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" class="learn-card-go"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <div class="saves hidden" id="saves"></div>
     <div class="bottom-bar">
       <div class="bb-item bb-left"><button class="side-btn import-btn" id="import" aria-label="貼上方塊狀態"><svg viewBox="0 0 24 24" width="26" height="26"><rect x="5" y="4" width="14" height="17" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 12h6M9 16h4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button><span class="bb-label" id="importLabel">貼上</span></div>
@@ -93,6 +94,13 @@
     </div>
   </section>
 
+  <section class="hidden" id="patterns">
+    <div class="learn-head"><b id="patternsTitle">花樣</b></div>
+    <div class="seg pattern-sizes" role="tablist" id="patternSizes"></div>
+    <div class="pattern-grid" id="patternGrid"></div>
+    <p class="pattern-note hidden" id="patternNote"></p>
+  </section>
+
   <section class="hidden" id="learnMap">
     <div class="learn-head"><b id="learnMapTitle">學習</b><div class="seg" role="tablist" id="learnSizes"><button type="button" role="tab" data-size="2">2×2</button><button type="button" role="tab" data-size="3">3×3</button></div></div>
     <ol class="lesson-list" id="lessonList"></ol>
@@ -142,6 +150,7 @@
       <button class="icon-btn" id="shareSolve" aria-label="分享"><svg viewBox="0 0 24 24" width="22" height="22"><circle cx="18" cy="5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="19" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6" stroke="currentColor" stroke-width="2"/></svg></button>
       <button class="icon-btn" id="save" aria-label="儲存"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M5 3h11l3 3v15H5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M8 3v6h7V3M8 21v-7h8v7" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
     </div>
+    <div class="pattern-bar solve-only hidden" id="patternBar"><b id="patternTitle"></b><div class="seg" role="tablist" id="patternDir"><button type="button" role="tab" data-back="0" id="patternOut">轉出花樣</button><button type="button" role="tab" data-back="1" id="patternBack">轉回還原</button></div></div>
     <div class="stages-row solve-only hidden" id="stagesRow"><div class="stages" id="stages"></div></div>
     <div class="guide-text solve-only hidden" id="guideText"><b id="guideTitle"></b><span id="guideBody"></span>
     </div>

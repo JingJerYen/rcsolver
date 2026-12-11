@@ -10,7 +10,9 @@ export type Segment =
   | { kind: "edges"; from: number; to: number; orbit: number; orbits: number }
   | { kind: "parity"; from: number; to: number }
   | { kind: "cube3"; from: number; to: number; phase: 1 | 2 }
-  | { kind: "optimal"; from: number; to: number };
+  | { kind: "optimal"; from: number; to: number }
+  /** One part of a pattern (web/src/patterns.ts): `back` when turning it back into a solved cube. */
+  | { kind: "pattern"; from: number; to: number; id: string; part: number; parts: number; back: boolean };
 
 const PHASE2 = new Set(["U", "U'", "U2", "D", "D'", "D2", "R2", "L2", "F2", "B2"]);
 

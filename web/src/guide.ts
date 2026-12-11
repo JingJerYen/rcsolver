@@ -7,6 +7,7 @@ import { layerValues, type Vec } from "./cubeState.js";
 import { centreSolverFor } from "./solvers/centres.js";
 import { wingOrbits } from "./solvers/wings.js";
 import { tr } from "./i18n.js";
+import { describePattern } from "./patterns.js";
 
 const key = (p: Vec, n: Vec) => `${p.join(",")}|${n.join(",")}`;
 
@@ -87,12 +88,12 @@ export interface Chip {
   to: number;
 }
 
-/** Consecutive segments of one kind form a chip: centres, edges, parity, 3×3. */
+/** Consecutive segments of one kind form a chip: centres, edges, parity, 3×3. Each part of a pattern is a chip of its own. */
 export function chipsFor(segments: Segment[]): Chip[] {
   const out: Chip[] = [];
   for (const s of segments) {
     const last = out[out.length - 1];
-    if (last && last.kind === s.kind) last.to = s.to;
+    if (last && last.kind === s.kind && s.kind !== "pattern") last.to = s.to;
     else out.push({ kind: s.kind, from: s.from, to: s.to });
   }
   return out;
@@ -149,6 +150,8 @@ export function describe(seg: Segment, size: number): { title: string; body: str
             title: tr("當成 3×3・階段 2/2", "As a 3×3 · step 2/2"),
             body: tr("接下來只用上下層的轉動和側面 180°，把每一塊送回家。", "Then top and bottom turns and half turns of the sides send every piece home."),
           };
+    case "pattern":
+      return describePattern(seg, size);
     case "optimal":
       return {
         title: tr("最短解", "Shortest solution"),
