@@ -1,8 +1,8 @@
-import { ApiError, FACES, askMacro, getHealth, recognize, type Face, type FaceImage, type RecognizeResponse } from "./api.js";
+import { ApiError, FACES, askMacro, getHealth, recognize, type Color, type Face, type FaceImage, type RecognizeResponse } from "./api.js";
 import { STEPS, captureFromFile, captureFromVideo, closeCamera, openCamera, turnsBefore } from "./capture.js";
 import { GuideCube } from "./guideCube.js";
 import { drawPhotoTips, speakPhotoTip, stopPhotoTip } from "./photoTips.js";
-import { UNKNOWN, accuracy, blankRecognition, makeState, markBadCells, renderLegend, renderNet, unknownCount, type NetState } from "./net.js";
+import { COLOR_HEX, UNKNOWN, accuracy, blankRecognition, makeState, markBadCells, renderLegend, renderNet, unknownCount, type NetState } from "./net.js";
 import { renderFaceZoom } from "./faceZoom.js";
 import { localizePage, tr } from "./i18n.js";
 import { deltaTurn, describeMark, keypadHtml, pushMove, readMoves, scrambleTokens, setPyraStudy, setWheelStudy, studyMove, tokenize, tokensThrough, twistToken, wheelScrambleTokens } from "./study.js";
@@ -21,7 +21,8 @@ import { BUILT_IN } from "./builtInMacros.js";
 import { PYRA_HOLDS, parsePyraMove, pyraColours, pyraFromColours, pyraScrambleTokens, pyraSolved, solvePyra } from "./pyraminx.js";
 import { initSpeed, renderSpeedCard, speedTest } from "./speedView.js";
 import { initHoverTips } from "./hoverTips.js";
-import { buildPattern, patternName, patternsFor } from "./patterns.js";
+import { DRAWING, buildPattern, invertToken, patternName, patternsFor, reverseSegments, type PatternSegment } from "./patterns.js";
+import { PRESETS, drawFace, lockedCell } from "./solvers/drawFace.js";
 
 const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
 localizePage(document);
@@ -35,7 +36,7 @@ $("leaveCancel").textContent = tr("取消", "Cancel");
 $("leaveGo").textContent = tr("回首頁", "Go home");
 $("manualNote").textContent = tr("AI 暫時無法辨識。點一面放大，照著照片填顏色。", "The AI couldn't read the photos. Tap a face and fill in the colours from its photo.");
 
-const SCREENS = ["setup", "capture", "review", "result", "solveView", "learnMap", "learnView", "learnDone", "patterns"] as const;
+const SCREENS = ["setup", "capture", "review", "result", "solveView", "learnMap", "learnView", "learnDone", "patterns", "draw"] as const;
 
 /* ---------- saved solves (this browser only, the latest touched first) ---------- */
 
@@ -756,7 +757,11 @@ function renderGuide() {
       const p = Math.max(0, Math.min(1, (moveIndex - c.from) / (c.to - c.from)));
       // a pattern's parts keep their numbers when it is turned back (the last made comes first)
       const part = c.kind === "pattern" ? segmentAt(segments!, c.from) : null;
-      const icon = part?.kind === "pattern" && part.parts > 1 ? `<span>${part.part + 1}</span>` : CHIP_ICONS[c.kind];
+      const icon =
+        part?.kind !== "pattern" ? CHIP_ICONS[c.kind]
+        : part.colour ? `<i class="chip-dot" style="background:${COLOR_HEX[part.colour as Color]}"></i>`
+        : part.parts > 1 ? `<span>${part.part + 1}</span>`
+        : CHIP_ICONS.pattern;
       return `<button class="chip${done ? " complete" : ""}${current ? " current" : ""}" data-i="${i}" style="--p:${Math.round(p * 100)}%">${icon}</button>`;
     })
     .join("");
@@ -1915,7 +1920,10 @@ window.addEventListener("popstate", () => {
   // a study opened from a solve goes back to that solve, as its own back button does
   else if (current === "solveView" && studying && studyFrom) $("backToSolve").click();
   // a pattern goes back to the menu it was picked from
-  else if (current === "solveView" && !studying && playingPattern()) openPatterns();
+  else if (current === "solveView" && !studying && playingPattern()) {
+    if (playingPattern()!.id === DRAWING) openDraw();
+    else openPatterns();
+  } else if (current === "draw") openPatterns();
   // (asks first, as the home button does, when something unsaved would be lost)
   else if (current !== "setup") $("home").click();
   syncBack();
@@ -2260,7 +2268,11 @@ function renderPatterns() {
   clearPatternViews();
   const list = patternsFor(patternSize);
   const grid = $("patternGrid");
-  grid.innerHTML = list.map((p) => `<button type="button" class="pattern-item" data-id="${p.id}"><canvas class="mini" aria-hidden="true"></canvas><b>${esc(p.name)}</b><span class="badge">${tr(`${p.moves} 步`, `${p.moves} moves`)}</span></button>`).join("");
+  const drawCard =
+    patternSize >= 4
+      ? `<button type="button" class="pattern-item draw-item" data-draw="1"><span class="learn-card-icon"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M14 7l3 3" stroke="currentColor" stroke-width="2"/></svg></span><span class="draw-item-text"><b>${tr("畫一面", "Draw on a face")}</b><small>${tr(`在 ${patternSize}×${patternSize} 的正面畫你的圖案`, `Your own picture on the front of the ${patternSize}×${patternSize}`)}</small></span></button>`
+      : "";
+  grid.innerHTML = drawCard + list.map((p) => `<button type="button" class="pattern-item" data-id="${p.id}"><canvas class="mini" aria-hidden="true"></canvas><b>${esc(p.name)}</b><span class="badge">${tr(`${p.moves} 步`, `${p.moves} moves`)}</span></button>`).join("");
   const solved = solvedState(patternSize);
   grid.querySelectorAll("canvas").forEach((canvas, i) => {
     const view = new CubeView(canvas);
@@ -2277,6 +2289,7 @@ function openPatterns() {
   stopPlaying();
   showScreen("patterns");
   renderPatterns();
+  window.scrollTo(0, 0);
 }
 
 /** Play a pattern on the solve screen: from solved to the pattern, or (`back`) from the pattern to solved. */
@@ -2284,6 +2297,11 @@ function startPattern(id: string, n: number, back: boolean) {
   const built = buildPattern(id, n, back);
   const made = buildPattern(id, n);
   if (!built || !made) return;
+  const solved = solvedState(n);
+  playPattern(n, back ? applyAlgorithm(solved, parseAlgorithm(made.tokens.join(" "), n)) : solved, built.tokens, built.segments);
+}
+
+function playPattern(n: number, start: Sticker[], tokens: string[], parts: PatternSegment[]) {
   stopPlaying();
   saveId = 0;
   setStudying(false);
@@ -2291,11 +2309,10 @@ function startPattern(id: string, n: number, back: boolean) {
   studyFrom = null;
   size = n;
   images = {};
-  const solved = solvedState(n);
-  startState = back ? applyAlgorithm(solved, parseAlgorithm(made.tokens.join(" "), n)) : solved;
+  startState = start;
   net = netFor(n, startState);
-  moves = parseAlgorithm(built.tokens.join(" "), n);
-  segments = built.segments;
+  moves = parseAlgorithm(tokens.join(" "), n);
+  segments = parts;
   moveIndex = 0;
   shownIndex = 0;
   cubeView.setState(n, startState);
@@ -2319,28 +2336,155 @@ $("patternSizes").onclick = (e) => {
 };
 $("patternGrid").onclick = (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>(".pattern-item");
-  if (b?.dataset.id) startPattern(b.dataset.id, patternSize, false);
+  if (b?.dataset.draw) openDraw(patternSize);
+  else if (b?.dataset.id) startPattern(b.dataset.id, patternSize, false);
 };
 $("patternOut").textContent = tr("轉出花樣", "Make it");
 $("patternBack").textContent = tr("轉回還原", "Undo it");
-/* Partway, the switch keeps the cube as it is: k moves into making a pattern is the same cube as
-   (all − k) moves into turning it back, since one way is the other undone. */
+/* The other way is the same moves undone: reversed, each one turned back. Partway, the switch
+   keeps the cube as it is (k moves into making a pattern is all − k moves into turning it back);
+   before the first move it starts the other way from its own beginning. */
 $("patternDir").onclick = (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>("button[data-back]");
   const p = playingPattern();
-  if (!b || !p || !net || cubeView.animating) return;
-  const back = b.dataset.back === "1";
-  if (back === p.back) return;
-  // nothing turned yet: start the other way from its own beginning (the pattern, to turn it back)
-  if (moveIndex === 0) return void startPattern(p.id, net.size, back);
-  const built = buildPattern(p.id, net.size, back);
-  if (!built) return;
+  if (!b || !p || !net || !segments || cubeView.animating) return;
+  if ((b.dataset.back === "1") === p.back) return;
   stopPlaying();
-  const at = moves.length - moveIndex;
+  const total = moves.length;
+  const at = moveIndex === 0 ? 0 : total - moveIndex;
   startState = applyAlgorithm(startState, moves);
-  moves = parseAlgorithm(built.tokens.join(" "), net.size);
-  segments = built.segments;
+  moves = parseAlgorithm(moves.map((m) => invertToken(m.token)).reverse().join(" "), net.size);
+  segments = reverseSegments(segments as PatternSegment[], total);
   jumpTo(at, Math.max(0, at - 1));
+};
+
+/* ---------- drawing on the front face: paint its centres, then Go plays the moves that draw it ---------- */
+
+const DRAWINGS_KEY = "rcsolver.drawings";
+const DRAW_SIZES = [4, 5, 6, 7];
+let drawSize = 7;
+let drawBrush: Color = "R";
+let drawings: Record<number, string[]> = {};
+try {
+  const saved = JSON.parse(localStorage.getItem(DRAWINGS_KEY) ?? "{}") as Record<number, string[]>;
+  if (saved && typeof saved === "object") drawings = saved;
+} catch {
+  /* storage unavailable */
+}
+const blankPicture = (n: number) => Array.from({ length: n }, () => "G".repeat(n));
+function picture(n: number): string[] {
+  const p = drawings[n];
+  if (Array.isArray(p) && p.length === n && p.every((r) => typeof r === "string" && r.length === n)) return p;
+  return PRESETS[0]!.sizes[n] ?? blankPicture(n);
+}
+function storeDrawings() {
+  try {
+    localStorage.setItem(DRAWINGS_KEY, JSON.stringify(drawings));
+  } catch {
+    /* storage unavailable */
+  }
+}
+const COLOUR_NAMES: Record<Color, string> = { W: tr("白", "White"), Y: tr("黃", "Yellow"), R: tr("紅", "Red"), O: tr("橘", "Orange"), G: tr("綠", "Green"), B: tr("藍", "Blue") };
+const LOCK_ICON = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2"/></svg>';
+
+function renderDraw() {
+  const n = drawSize;
+  const pic = picture(n);
+  $("drawTitle").textContent = tr("畫一面", "Draw on a face");
+  $("drawSizes").innerHTML = DRAW_SIZES.map((k) => `<button type="button" role="tab" data-size="${k}" aria-selected="${k === n}">${k}×${k}</button>`).join("");
+  const grid = $("drawGrid");
+  grid.style.gridTemplateColumns = grid.style.gridTemplateRows = `repeat(${n},minmax(0,1fr))`;
+  let cells = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+    const ch = pic[r]![c] as Color;
+    const locked = lockedCell(n, r, c);
+    const centre = locked && r > 0 && c > 0 && r < n - 1 && c < n - 1;
+    cells += `<button type="button" data-r="${r}" data-c="${c}" style="background-color:${COLOR_HEX[ch]}"${locked ? " disabled" : ""} aria-label="${locked ? tr("鎖住", "Locked") : `${r + 1}-${c + 1} ${COLOUR_NAMES[ch]}`}">${centre ? LOCK_ICON : ""}</button>`;
+  }
+  grid.innerHTML = cells;
+  $("drawNote").textContent =
+    n % 2
+      ? tr("斜線的外圈（邊塊、角塊）和正中心鎖住，其他格子隨便塗", "The striped border (edges, corners) and the middle are locked; paint the rest any way")
+      : tr("斜線的外圈（邊塊、角塊）鎖住，其他格子隨便塗", "The striped border (edges and corners) is locked; paint the rest any way");
+  $("drawPalette").innerHTML = (["W", "Y", "R", "O", "B", "G"] as Color[])
+    .map((k) => `<button type="button" data-brush="${k}" class="${k === drawBrush ? "on" : ""}" aria-pressed="${k === drawBrush}" style="background:${COLOR_HEX[k]}" aria-label="${COLOUR_NAMES[k]}"></button>`)
+    .join("");
+  const names: Record<string, string> = { smile: tr("笑臉", "Smile"), heart: tr("愛心", "Heart") };
+  $("drawPresets").innerHTML =
+    PRESETS.filter((p) => p.sizes[n])
+      .map((p) => `<button type="button" data-preset="${p.id}">${names[p.id]}</button>`)
+      .join("") + `<button type="button" data-preset="clear">${tr("清空", "Clear")}</button>`;
+  $<HTMLButtonElement>("drawGo").disabled = pic.every((row) => /^G*$/.test(row));
+}
+
+function openDraw(n = drawSize) {
+  stopPlaying();
+  drawSize = DRAW_SIZES.includes(n) ? n : 7;
+  showScreen("draw");
+  renderDraw();
+  window.scrollTo(0, 0);
+}
+
+function paintCell(el: Element | null) {
+  const b = el instanceof HTMLElement ? el.closest<HTMLButtonElement>("#drawGrid button") : null;
+  if (!b || b.disabled) return;
+  const r = Number(b.dataset.r);
+  const c = Number(b.dataset.c);
+  const pic = [...picture(drawSize)];
+  if (pic[r]![c] === drawBrush) return;
+  pic[r] = pic[r]!.slice(0, c) + drawBrush + pic[r]!.slice(c + 1);
+  drawings[drawSize] = pic;
+  storeDrawings();
+  b.style.backgroundColor = COLOR_HEX[drawBrush];
+  b.setAttribute("aria-label", `${r + 1}-${c + 1} ${COLOUR_NAMES[drawBrush]}`);
+  $<HTMLButtonElement>("drawGo").disabled = pic.every((row) => /^G*$/.test(row));
+}
+
+// a finger drawn across the grid paints every cell it passes
+let drawPainting = false;
+$("drawGrid").addEventListener("pointerdown", (e) => {
+  drawPainting = true;
+  (e.target as HTMLElement).releasePointerCapture?.(e.pointerId);
+  paintCell(e.target as Element);
+});
+$("drawGrid").addEventListener("pointermove", (e) => {
+  if (drawPainting) paintCell(document.elementFromPoint(e.clientX, e.clientY));
+});
+for (const type of ["pointerup", "pointercancel"]) window.addEventListener(type, () => (drawPainting = false));
+$("drawSizes").onclick = (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("button[data-size]");
+  if (b) {
+    drawSize = Number(b.dataset.size);
+    renderDraw();
+  }
+};
+$("drawPalette").onclick = (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("button[data-brush]");
+  if (b) {
+    drawBrush = b.dataset.brush as Color;
+    renderDraw();
+  }
+};
+$("drawPresets").onclick = (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>("button[data-preset]");
+  if (!b) return;
+  const preset = PRESETS.find((p) => p.id === b.dataset.preset)?.sizes[drawSize];
+  drawings[drawSize] = preset ?? blankPicture(drawSize);
+  storeDrawings();
+  renderDraw();
+};
+$("drawGo").onclick = () => {
+  const n = drawSize;
+  const pic = picture(n);
+  setBusy(true);
+  // a frame for the spinner first: the first drawing on a size builds its table of moves
+  setTimeout(() => {
+    const d = drawFace(n, pic);
+    setBusy(false);
+    if (!d) return;
+    const parts: PatternSegment[] = d.parts.map((p, i) => ({ kind: "pattern", from: p.from, to: p.to, id: DRAWING, part: i, parts: d.parts.length, back: false, colour: p.colour }));
+    playPattern(n, solvedState(n), d.tokens, parts);
+  }, 30);
 };
 
 // A shared link carries the cube (s), its solution (m) and the step reached (i) in the hash.

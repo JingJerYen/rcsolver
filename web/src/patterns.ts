@@ -224,8 +224,37 @@ export function patternsFor(n: number): PatternInfo[] {
   return PATTERNS.filter((p) => p.sizes.includes(n)).map((p) => ({ id: p.id, name: p.name(), moves: p.parts(n).reduce((a, part) => a + part.tokens.length, 0) }));
 }
 
+/** The id of a picture drawn on the front face (solvers/drawFace.ts): its moves come with it, not from here. */
+export const DRAWING = "draw";
+
 export function patternName(id: string): string | null {
+  if (id === DRAWING) return tr("我的圖案", "My drawing");
   return PATTERNS.find((p) => p.id === id)?.name() ?? null;
+}
+
+/** Segments for the same moves turned the other way round: undone, the last part first. */
+export function reverseSegments(segments: PatternSegment[], total: number): PatternSegment[] {
+  return segments.map((s) => ({ ...s, from: total - s.to, to: total - s.from, back: !s.back })).reverse();
+}
+
+const COLOUR_WORDS: Record<string, [string, string, string, string]> = {
+  W: ["白", "上面", "white", "the top"],
+  Y: ["黃", "下面", "yellow", "the bottom"],
+  R: ["紅", "右面", "red", "the right"],
+  O: ["橘", "左面", "orange", "the left"],
+  B: ["藍", "後面", "blue", "the back"],
+};
+
+/** A part of a drawing: one colour brought to the front from its own face. */
+function drawingPart(seg: PatternSegment): { title: string; body: string } {
+  const [zh, zhFace, en, enFace] = COLOUR_WORDS[seg.colour ?? ""] ?? ["", "", "", ""];
+  return {
+    title: tr(`${zh}色`, `${en[0]?.toUpperCase() ?? ""}${en.slice(1)}`),
+    body: tr(
+      `用 A B A′ B′ 這種公式：每次只換三格中心，角塊和邊塊都會回到原位。把${zh}色從${zhFace}搬到正面（同一排的可以一次一整條），換出去的綠色留在${zhFace}。`,
+      `Formulas of the form A B A′ B′ swap just three centres; every corner and edge returns. The ${en} comes from ${enFace} to the front (a whole row at once where it can); the greens it swaps out stay there.`,
+    ),
+  };
 }
 
 /** One move undone: R ↔ R′, half turns stay. */
@@ -258,10 +287,11 @@ export function buildPattern(id: string, n: number, back = false): { tokens: str
 /** Title and explanation for one part of a pattern, either way round. */
 export function describePattern(seg: PatternSegment, n: number): { title: string; body: string } {
   const def = PATTERNS.find((p) => p.id === seg.id);
-  const part = def?.parts(n)[seg.part];
-  if (!def || !part) return { title: "", body: "" };
+  const part = seg.id === DRAWING ? drawingPart(seg) : def?.parts(n)[seg.part];
+  const name = patternName(seg.id);
+  if (!name || !part) return { title: "", body: "" };
   const count = seg.parts > 1 ? ` ${seg.part + 1}/${seg.parts}` : "";
-  if (!seg.back) return { title: `${def.name()}${count}・${part.title}`, body: part.body };
+  if (!seg.back) return { title: `${name}${count}・${part.title}`, body: part.body };
   return {
     title: tr(`轉回還原${count}・${part.title}`, `Back to solved${count} · ${part.title}`),
     body: tr(

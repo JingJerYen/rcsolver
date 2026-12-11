@@ -625,3 +625,18 @@ html.speed-open,html.speed-open body{overflow:hidden}
 .pattern-bar{display:flex;align-items:center;gap:10px;margin:10px 0 2px}
 .pattern-bar b{flex:1;min-width:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pattern-bar .seg button{padding:0 12px;font-size:14px}
+/* drawing on the front face: its border and an odd cube's middle are locked */
+.draw-item{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:14px;padding:12px 14px;border:2px dashed #195ed6;text-align:left}
+.draw-item .learn-card-icon{background:#195ed6}
+.draw-item span.draw-item-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.draw-item small{font-size:13px;color:#5d6b7d}
+.draw-face{width:100%;max-width:420px;margin:0 auto;aspect-ratio:1/1;border-radius:12px;background:#172336;padding:5px;touch-action:none}
+.draw-grid{width:100%;height:100%;display:grid;gap:4px}
+.draw-grid button{min-width:0;min-height:0;padding:0;border:0;border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff}
+.draw-grid button:disabled{opacity:.5;cursor:default;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.3) 0 3px,transparent 3px 8px)!important}
+.draw-grid button:disabled svg{opacity:1}
+.draw-presets{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;margin-top:12px}
+.draw-presets button{height:40px;padding:0 16px;border-radius:20px;font-weight:600}
+.chip .chip-dot{position:relative;width:16px;height:16px;border-radius:4px;border:1px solid rgba(0,0,0,.25)}
+.draw-item .draw-item-text{align-items:flex-start}
+.draw-item .draw-item-text b{text-align:left}
